@@ -43,6 +43,7 @@ process_execute (const char *file_name)
   char *token, *save_ptr;
   strlcpy (fnOther_copy, file_name, 16);
   token = strtok_r (fnOther_copy, " ", &save_ptr);
+  //maybe need to check for empty command line latter
 
   /* Create a new thread to execute FILE_NAME. */
   tid = thread_create (token, PRI_DEFAULT, start_process, fn_copy);
@@ -237,10 +238,11 @@ load (char *file_name, void (**eip) (void), void **esp)
   int argc = 0;
   for (token = strtok_r (file_name, " ", &save_ptr); token != NULL;
        token = strtok_r (NULL, " ", &save_ptr), argc++){
-      token_list[argc] = token;
+      if (argc <64){
+	  token_list[argc] = token;
+      }
   }
-  if (argc > 64 || argc == 0){
-      printf ("ran out off word for argument or nothing\n");
+  if (argc >= 64 || argc == 0){
       goto done; 
   }
 
@@ -454,8 +456,6 @@ setup_stack (void **esp, char *token_list[], int argc)
 {
   uint8_t *kpage;
   bool success = false;
-
-  kpage = palloc_get_page (PAL_USER | PAL_ZERO);
   if (kpage != NULL) 
     {
       success = install_page (((uint8_t *) PHYS_BASE) - PGSIZE, kpage, true);
