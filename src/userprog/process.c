@@ -242,7 +242,7 @@ load (char *file_name, void (**eip) (void), void **esp)
 	  token_list[argc] = token;
       }
   }
-  if (argc >= 64 || argc == 0){
+  if (argc > 64 || argc == 0){
       goto done; 
   }
 
@@ -456,11 +456,55 @@ setup_stack (void **esp, char *token_list[], int argc)
 {
   uint8_t *kpage;
   bool success = false;
+
+  //size check
+  int sizeCount = 0;
+  for (int i = 0; i< argc;i++){
+      sizeCount += strlen(token_list[i])+1;
+  }
+  int padding = (4-sizeCount%4)%4;
+  sizeCount+=padding;
+  //for the argv
+  sizeCount+=4*(argc+1);
+  //argc+v+ret addr
+  sizeCount+= 12;
+  if (sizeCount > PGSIZE){
+      return false;
+  }
+
+  kpage = palloc_get_page (PAL_USER | PAL_ZERO);
   if (kpage != NULL) 
     {
       success = install_page (((uint8_t *) PHYS_BASE) - PGSIZE, kpage, true);
-      if (success)
-	*esp = PHYS_BASE - 12; //change this after doing argument passing please.
+      if (success){
+	  char *fesp = PHYS_BASE;
+	  int tokeSize = 0;
+	  for (int i = 0; i< argc;i++){
+	      tokeSize = strlen(token_list[i])+1;
+	      fesp -= tokeSize;
+	      strlcpy(fesp, token_list[i], tokeSize);
+	      token_list[i] = fesp;
+	  }
+	  fesp-=padding;
+	  for (int i = argc; i>= 0;i--){
+	      fesp -= 4;
+	      if (i == argc){
+		  *(char **)fesp = 0; 
+	      }else{
+		  *(char **)fesp = token_list[i]; 
+	      }
+	  }
+
+	  fesp -= 4;
+	  *(char **)fesp = fesp + 4;
+
+	  fesp -= 4;
+	  *(int *)fesp = argc;
+
+	  fesp -= 4;
+	  *(int *)fesp = 0;
+	  *esp = fesp; 
+      }
       else
 	palloc_free_page (kpage);
     }
