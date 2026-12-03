@@ -6,9 +6,15 @@
 #include "filesys/free-map.h"
 #include "filesys/inode.h"
 #include "filesys/directory.h"
-
+#include "threads/synch.h"
 /* Partition that contains the file system. */
 struct block *fs_device;
+
+
+//Lock to be sure that only one process can access filesys at a time
+static struct lock lock;
+
+
 
 static void do_format (void);
 
@@ -20,10 +26,10 @@ filesys_init (bool format)
   fs_device = block_get_role (BLOCK_FILESYS);
   if (fs_device == NULL)
     PANIC ("No file system device found, can't initialize file system.");
-
+  
   inode_init ();
   free_map_init ();
-
+  lock_init(&lock);
   if (format) 
     do_format ();
 
@@ -101,3 +107,15 @@ do_format (void)
   free_map_close ();
   printf ("done.\n");
 }
+
+//Functions for lock
+void
+filesys_lock_acquire(){
+lock_acquire(&lock);
+}
+
+void filesys_lock_release(){
+	lock_release(&lock);
+}
+
+
