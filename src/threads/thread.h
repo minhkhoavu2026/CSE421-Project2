@@ -100,6 +100,14 @@ struct thread
 
     /* Owned by thread.c. */
     unsigned magic;                     /* Detects stack overflow. */
+//project2
+
+    struct file* file_table[128];
+
+
+
+
+
   };
 
 /* If false (default), use round-robin scheduler.

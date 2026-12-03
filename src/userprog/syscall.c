@@ -5,8 +5,11 @@
 #include "threads/thread.h"
 #include "threads/vaddr.h"
 #include "usrprog/pagedir.h"
+#include "devices/shutdown.h"
+#include "filesys/file.h"
+#include "filesys/filesys.h"
 static void syscall_handler (struct intr_frame *);
-
+#define FILE_TABLE_SIZE 128
 void
 syscall_init (void) 
 {
@@ -79,3 +82,50 @@ is_bad_string(const char *str){
 	}
 	
 }
+//halting
+void
+syscall_halt(){
+	shutdown_power_off();
+}
+bool
+syscall_create(const char *file,unsigned initial_size){
+;	
+}
+
+
+
+int syscall_open(const char *file){
+	//Pointer validation
+	is_bad_string(file);
+	if (file[0]=='\0' || strlen(file)>NAME_MAX){
+		return -1;
+	}
+
+	struct file **file_table= thread_current()->file_table;
+	int fd=-1;
+	//Find free space
+	for (int i = 2; i<FILE_TABLE_SIZE; i++){
+		if (file_table[i]==0){
+			fd=i;
+			break;
+			}
+		}
+
+	//If fd_table is full
+	if (fd==-1){
+		return -1;
+	}
+	
+
+	//Critical section
+	filesys_lock_acquire();	
+	struct file* result = filesys_open(file);
+	filesys_lock_release();
+	if (result==NULL){
+		return -1;
+	}	
+	file_table[fd]=result;
+	return fd;
+}
+
+
