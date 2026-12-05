@@ -3,9 +3,13 @@
 #include <syscall-nr.h>
 #include "threads/interrupt.h"
 #include "threads/thread.h"
-
+#include "threads/vaddr.h"
+#include "usrprog/pagedir.h"
+#include "devices/shutdown.h"
+#include "filesys/file.h"
+#include "filesys/filesys.h"
 static void syscall_handler (struct intr_frame *);
-
+#define FILE_TABLE_SIZE 128
 void
 syscall_init (void) 
 {
@@ -18,12 +22,21 @@ syscall_handler (struct intr_frame *f UNUSED)
   printf ("system call!\n");
   thread_exit ();
 }
+<<<<<<< HEAD
+=======
+
+
+>>>>>>> 14d760c4991d507a04380123d01ffdaa7faeada0
 void
 is_bad_pointer4(const void *pointer){
 	const uint8_t *last_byte= (const uint8_t*) pointer+3;
 	is_bad_pointer(pointer);
 	is_bad_pointer(last_byte);
+<<<<<<< HEAD
 }
+=======
+}	
+>>>>>>> 14d760c4991d507a04380123d01ffdaa7faeada0
 
 void
 is_bad_pointer(const void *pointer){
@@ -31,17 +44,29 @@ is_bad_pointer(const void *pointer){
 	if(pointer == NULL){
 		exit(-1);
 	}
+<<<<<<< HEAD
 
 	if(!is_user_vaddr(pointer)){
 		exit(-1);
+=======
+	
+	if(!is_user_vaddr(pointer)){
+		exit(-1);	
+>>>>>>> 14d760c4991d507a04380123d01ffdaa7faeada0
 			}
 //mapping check
 	if(pagedir_get_page (thread_current()->pagedir,pointer)==NULL){
 	exit(-1);
 	}
+<<<<<<< HEAD
 
 
 }
+=======
+	
+
+}	
+>>>>>>> 14d760c4991d507a04380123d01ffdaa7faeada0
 
 void
 is_bad_buffer(const void *buffer, int size){
@@ -53,8 +78,13 @@ is_bad_buffer(const void *buffer, int size){
 	}
 	//finding page
 	const uint8_t *start = pg_round_down(buffer);
+<<<<<<< HEAD
 	const uint8_t *end  = pg_round_down( (const uint8_t*) buffer + size - 1);
 
+=======
+	const uint8_t *end  = pg_round_down( (const uint8_t*) buffer + size - 1); 
+	
+>>>>>>> 14d760c4991d507a04380123d01ffdaa7faeada0
 	size_t pg_number= (end-start)/PGSIZE + 1;
 	//loop
 	for (int i = 0 ; i< pg_number; i++){
@@ -74,7 +104,11 @@ is_bad_string(const char *str){
 			return;
 		}
 	}
+<<<<<<< HEAD
 
+=======
+	
+>>>>>>> 14d760c4991d507a04380123d01ffdaa7faeada0
 }
 //halting
 void
@@ -83,6 +117,7 @@ syscall_halt(){
 }
 bool
 syscall_create(const char *file,unsigned initial_size){
+<<<<<<< HEAD
 ;
 }
 
@@ -117,6 +152,9 @@ return (int) size;
 
 
 
+=======
+;	
+>>>>>>> 14d760c4991d507a04380123d01ffdaa7faeada0
 }
 
 
@@ -142,19 +180,31 @@ int syscall_open(const char *file){
 	if (fd==-1){
 		return -1;
 	}
+<<<<<<< HEAD
 
 
 	//Critical section
 	filesys_lock_acquire();
+=======
+	
+
+	//Critical section
+	filesys_lock_acquire();	
+>>>>>>> 14d760c4991d507a04380123d01ffdaa7faeada0
 	struct file* result = filesys_open(file);
 	filesys_lock_release();
 	if (result==NULL){
 		return -1;
+<<<<<<< HEAD
 	}
+=======
+	}	
+>>>>>>> 14d760c4991d507a04380123d01ffdaa7faeada0
 	file_table[fd]=result;
 	return fd;
 }
 
+<<<<<<< HEAD
 void close (int fd){
 	//Range check
 	if (fd <2 || fd>127){
@@ -200,3 +250,6 @@ bool syscall_remove(const char *file){
 
 return success;
 }
+=======
+
+>>>>>>> 14d760c4991d507a04380123d01ffdaa7faeada0
