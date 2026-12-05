@@ -26,183 +26,178 @@ syscall_handler (struct intr_frame *f UNUSED)
 }
 void
 is_bad_pointer4(const void *pointer){
-	const uint8_t *last_byte= (const uint8_t*) pointer+3;
-	is_bad_pointer(pointer);
-	is_bad_pointer(last_byte);
+    const uint8_t *last_byte= (const uint8_t*) pointer+3;
+    is_bad_pointer(pointer);
+    is_bad_pointer(last_byte);
 }
 
 void
 is_bad_pointer(const void *pointer){
-	//Null check
-	if(pointer == NULL){
-		exit(-1);
-	}
-
-	if(!is_user_vaddr(pointer)){
-		exit(-1);
-			}
-//mapping check
-	if(pagedir_get_page (thread_current()->pagedir,pointer)==NULL){
+    //Null check
+    if(pointer == NULL){
 	exit(-1);
-	}
+    }
+
+    if(!is_user_vaddr(pointer)){
+	exit(-1);
+    }
+    //mapping check
+    if(pagedir_get_page (thread_current()->pagedir,pointer)==NULL){
+	exit(-1);
+    }
 
 
 }
 
 void
 is_bad_buffer(const void *buffer, int size){
-	//checking pointer is in virtual address space
-	if (size<=0){return;}
-	//null check
-	if (buffer==NULL){
-		exit(-1);
-	}
-	//finding page
-	const uint8_t *start = pg_round_down(buffer);
-	const uint8_t *end  = pg_round_down( (const uint8_t*) buffer + size - 1);
+    //checking pointer is in virtual address space
+    if (size<=0){return;}
+    //null check
+    if (buffer==NULL){
+	exit(-1);
+    }
+    //finding page
+    const uint8_t *start = pg_round_down(buffer);
+    const uint8_t *end  = pg_round_down( (const uint8_t*) buffer + size - 1);
 
-	size_t pg_number= (end-start)/PGSIZE + 1;
-	//loop
-	for (int i = 0 ; i< pg_number; i++){
-		is_bad_pointer(start+i*PGSIZE);
-	}
+    size_t pg_number= (end-start)/PGSIZE + 1;
+    //loop
+    for (int i = 0 ; i< pg_number; i++){
+	is_bad_pointer(start+i*PGSIZE);
+    }
 
 }
 void
 is_bad_string(const char *str){
-	if (str==NULL){
-		exit(-1);
-	}
+    if (str==NULL){
+	exit(-1);
+    }
 
-	for (const char *i=str; ;i++){
-		is_bad_pointer(i);
-		if (*i=='\0'){
-			return;
-		}
+    for (const char *i=str; ;i++){
+	is_bad_pointer(i);
+	if (*i=='\0'){
+	    return;
 	}
+    }
 
 }
 //halting
 void
 syscall_halt(){
-	shutdown_power_off();
+    shutdown_power_off();
 }
 bool
 syscall_create(const char *file,unsigned initial_size){
-;
+    ;
 }
 
 int
 filesize(int fd){
 
-if (fd<2 || fd >127){
+    if (fd<2 || fd >127){
 	return -1;
 
 
-struct file* file= thread_current()->file_table[fd];
+	struct file* file= thread_current()->file_table[fd];
 
-if (file==NULL){
-	return -1;
-}
+	if (file==NULL){
+	    return -1;
+	}
 
-filesys_lock_acquire();
+	filesys_lock_acquire();
 
-off_t size = file_length(file);
+	off_t size = file_length(file);
 
-filesys_lock_release();
-
-
-if (size<0){
-	return -1;
-}
-
-return (int) size;
+	filesys_lock_release();
 
 
+	if (size<0){
+	    return -1;
+	}
 
-
-
-
+	return (int) size;
+    }
 }
 
 
 
 int syscall_open(const char *file){
-	//Pointer validation
-	is_bad_string(file);
-	if (file[0]=='\0' || strlen(file)>NAME_MAX){
-		return -1;
+    //Pointer validation
+    is_bad_string(file);
+    if (file[0]=='\0' || strlen(file)>NAME_MAX){
+	return -1;
+    }
+
+    struct file **file_table= thread_current()->file_table;
+    int fd=-1;
+    //Find free space
+    for (int i = 2; i<FILE_TABLE_SIZE; i++){
+	if (file_table[i]==0){
+	    fd=i;
+	    break;
 	}
+    }
 
-	struct file **file_table= thread_current()->file_table;
-	int fd=-1;
-	//Find free space
-	for (int i = 2; i<FILE_TABLE_SIZE; i++){
-		if (file_table[i]==0){
-			fd=i;
-			break;
-			}
-		}
-
-	//If fd_table is full
-	if (fd==-1){
-		return -1;
-	}
+    //If fd_table is full
+    if (fd==-1){
+	return -1;
+    }
 
 
-	//Critical section
-	filesys_lock_acquire();
-	struct file* result = filesys_open(file);
-	filesys_lock_release();
-	if (result==NULL){
-		return -1;
-	}
-	file_table[fd]=result;
-	return fd;
+    //Critical section
+    filesys_lock_acquire();
+    struct file* result = filesys_open(file);
+    filesys_lock_release();
+    if (result==NULL){
+	return -1;
+    }
+    file_table[fd]=result;
+    return fd;
 }
 
 void close (int fd){
-	//Range check
-	if (fd <2 || fd>127){
-		return;
-	}
-	//Get the file from file table at fd index
-	struct file* file = thread_current()->file_table[fd];
-	//NULL chec
-	if (file==NULL){
-		return;
-	}
-
-	//Empty the file from the table
-	thread_current()->file_table[fd]=NULL;
-
-
-	//Critical section
-	filesys_lock_acquire();
-
-	file_close(file);
-
-	filesys_lock_release();
-
-
-
+    //Range check
+    if (fd <2 || fd>127){
 	return;
+    }
+    //Get the file from file table at fd index
+    struct file* file = thread_current()->file_table[fd];
+    //NULL chec
+    if (file==NULL){
+	return;
+    }
+
+    //Empty the file from the table
+    thread_current()->file_table[fd]=NULL;
+
+
+    //Critical section
+    filesys_lock_acquire();
+
+    file_close(file);
+
+    filesys_lock_release();
+
+
+
+    return;
 
 
 }
 
 
 bool syscall_remove(const char *file){
-	//Pointer validation
-	is_bad_string(file);
-	if (file[0]=='\0' || strlen(file)>NAME_MAX){
-		return false;
-	}
+    //Pointer validation
+    is_bad_string(file);
+    if (file[0]=='\0' || strlen(file)>NAME_MAX){
+	return false;
+    }
 
-	//Critical Section
-	filesys_lock_acquire();
-	bool success = filesys_remove(file);
-	filesys_lock_release();
+    //Critical Section
+    filesys_lock_acquire();
+    bool success = filesys_remove(file);
+    filesys_lock_release();
 
-return success;
+    return success;
 }
