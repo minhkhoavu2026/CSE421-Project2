@@ -12,7 +12,16 @@
 
 static void syscall_handler (struct intr_frame *);
 static void syscall_halt (void); 
-static int syscall_exec (const char* cmd_line); 
+int syscall_exec (const char* cmd_line); 
+bool syscall_create (const char* file); 
+bool syscall_remove (const char *file); 
+int syscall_open (const char *file); 
+int filesize (int fd); 
+int syscall_read (int fd, void *buffer, unsigned size); 
+int syscall_write (int fd, const void *buffer, unsigned size); 
+void syscall_seek (int fd, unsigned position); 
+unsigned syscall_tell (int fd); 
+void close (int fd);
 
 
 #define FILE_TABLE_SIZE 128
@@ -228,7 +237,7 @@ bool syscall_remove(const char *file){
     return success;
 }
 
-static int 
+int 
 syscall_exec (const char *cmd_line) 
 {
     is_bad_string (cmd_line); 
