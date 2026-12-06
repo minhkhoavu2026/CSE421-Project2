@@ -12,6 +12,8 @@
 
 static void syscall_handler (struct intr_frame *);
 static void syscall_halt (void); 
+static int syscall_exec (const char* cmd_line); 
+
 
 #define FILE_TABLE_SIZE 128
 
@@ -33,9 +35,13 @@ syscall_handler (struct intr_frame *f)
             syscall_halt (); 
             break; 
         case SYS_EXIT: 
-            is_bad_pointer4 (esp + 1);  // Make sure status is good
+            is_bad_pointer4 (esp + 1);  // Make sure status address is good
             exit ((int) esp[1]); 
             break; 
+        case SYS_EXEC:
+            is_bad_pointer4 (esp + 1);  // Make sure argument address is good
+            f->eax = syscall_exec ((const char *) esp[1]); 
+            break;
         default:                        // Invalid syscall number or 
             exit (-1);                  // syscall not implemented yet 
     }
@@ -222,11 +228,18 @@ bool syscall_remove(const char *file){
     return success;
 }
 
+static int 
+syscall_exec (const char *cmd_line) 
+{
+    is_bad_string (cmd_line); 
+    return process_execute (cmd_line); 
+}
+
 void 
 exit (int status) 
 {
     struct thread *curr = thread_current (); 
-    curr->exit_status = status;                     // Added exit_status member variable to struct thread 
+    curr->exit_status = status;                     
     printf ("%s: exit(%d)\n", curr->name, status); 
     thread_exit (); 
 }

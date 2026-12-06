@@ -43,12 +43,30 @@ process_execute (const char *file_name)
   char *token, *save_ptr;
   strlcpy (fnOther_copy, file_name, 16);
   token = strtok_r (fnOther_copy, " ", &save_ptr);
-  //maybe need to check for empty command line latter
+  
+  // Check for empty command line
+  if (token == NULL) 
+  {
+      palloc_free_page (fn_copy); 
+      return TID_ERROR; 
+  }
 
-  /* Create a new thread to execute FILE_NAME. */
-  tid = thread_create (token, PRI_DEFAULT, start_process, fn_copy);
-  if (tid == TID_ERROR)
-    palloc_free_page (fn_copy); 
+  // Create the new thread that will execute file
+  tid = thread_create (token, PRI_DEFAULT, start_process, fn_copy); 
+  if (tid == TID_ERROR) 
+  {
+      palloc_free_page (fn_copy); 
+      return TID_ERROR; 
+  } 
+
+  // Wait for the child thread to report whether load() worked 
+  struct thread *curr = thread_current (); 
+  sema_down (&curr->load_sema); 
+  if (!curr->is_loaded) 
+  {
+      return TID_ERROR; 
+  }
+
   return tid;
 }
 
@@ -66,12 +84,23 @@ start_process (void *file_name_)
   if_.gs = if_.fs = if_.es = if_.ds = if_.ss = SEL_UDSEG;
   if_.cs = SEL_UCSEG;
   if_.eflags = FLAG_IF | FLAG_MBS;
+
+  filesys_lock_acquire (); 
   success = load (file_name, &if_.eip, &if_.esp);
+  filesys_lock_release (); 
+
+  palloc_free_page (file_name);
+
+  struct thread *curr = thread_current (); 
+  curr->parent->is_loaded = success; 
+  sema_up (&curr->parent->load_sema); 
 
   /* If load failed, quit. */
-  palloc_free_page (file_name);
   if (!success) 
+  {
+    curr->exit_status = -1; 
     thread_exit ();
+  }
 
   /* Start the user process by simulating a return from an
      interrupt, implemented by intr_exit (in
