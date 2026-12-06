@@ -181,6 +181,7 @@ thread_create (const char *name, int priority,
 
   /* Initialize thread. */
   init_thread (t, name, priority);
+  t->parent = thread_current (); 
   tid = t->tid = allocate_tid ();
 
   /* Stack frame for kernel_thread(). */
@@ -465,8 +466,8 @@ init_thread (struct thread *t, const char *name, int priority)
   t->magic = THREAD_MAGIC;
 
   memset(t->file_table,0,sizeof(t->file_table));
-
-
+  
+  sema_init (&t->load_sema, 0); 
 
   old_level = intr_disable ();
   list_push_back (&all_list, &t->allelem);
