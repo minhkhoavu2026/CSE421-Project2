@@ -1,15 +1,18 @@
 #include "userprog/syscall.h"
+#include <string.h> 
 #include <stdio.h>
 #include <syscall-nr.h>
 #include "threads/interrupt.h"
 #include "threads/thread.h"
 #include "threads/vaddr.h"
-#include "usrprog/pagedir.h"
+#include "userprog/pagedir.h"
 #include "devices/shutdown.h"
 #include "filesys/file.h"
 #include "filesys/filesys.h"
 
 static void syscall_handler (struct intr_frame *);
+static void syscall_halt (void); 
+
 #define FILE_TABLE_SIZE 128
 
 void
@@ -19,11 +22,25 @@ syscall_init (void)
 }
 
 static void
-syscall_handler (struct intr_frame *f UNUSED) 
+syscall_handler (struct intr_frame *f)  
 {
-  printf ("system call!\n");
-  thread_exit ();
+    uint32_t *esp = f->esp;             // Get + check syscall number 
+    is_bad_pointer4 (esp); 
+    
+    switch (*esp) 
+    {
+        case SYS_HALT: 
+            syscall_halt (); 
+            break; 
+        case SYS_EXIT: 
+            is_bad_pointer4 (esp + 1);  // Make sure status is good
+            exit ((int) esp[1]); 
+            break; 
+        default:                        // Invalid syscall number or 
+            exit (-1);                  // syscall not implemented yet 
+    }
 }
+
 void
 is_bad_pointer4(const void *pointer){
     const uint8_t *last_byte= (const uint8_t*) pointer+3;
@@ -68,6 +85,7 @@ is_bad_buffer(const void *buffer, int size){
     }
 
 }
+
 void
 is_bad_string(const char *str){
     if (str==NULL){
@@ -82,11 +100,14 @@ is_bad_string(const char *str){
     }
 
 }
+
+
 //halting
 void
 syscall_halt(){
     shutdown_power_off();
 }
+
 bool
 syscall_create(const char *file,unsigned initial_size){
     ;
@@ -96,8 +117,8 @@ int
 filesize(int fd){
 
     if (fd<2 || fd >127){
-	return -1;
-
+	    return -1;
+    }
 
 	struct file* file= thread_current()->file_table[fd];
 
@@ -117,7 +138,6 @@ filesize(int fd){
 	}
 
 	return (int) size;
-    }
 }
 
 
@@ -200,4 +220,13 @@ bool syscall_remove(const char *file){
     filesys_lock_release();
 
     return success;
+}
+
+void 
+exit (int status) 
+{
+    struct thread *curr = thread_current (); 
+    curr->exit_status = status;                     // Added exit_status member variable to struct thread 
+    printf ("%s: exit(%d)\n", curr->name, status); 
+    thread_exit (); 
 }
