@@ -10,7 +10,8 @@
 #include "devices/shutdown.h"
 #include "filesys/file.h"
 #include "filesys/filesys.h"
-
+#include "devices/input.h"
+#include "filesys/off_t.h"
 static void syscall_handler (struct intr_frame *);
 
 
@@ -93,6 +94,7 @@ syscall_handler (struct intr_frame *f)
 
 void
 is_bad_pointer4(const void *pointer){
+//Add 8*3=24 bits
     const uint8_t *last_byte= (const uint8_t*) pointer+3;
     is_bad_pointer(pointer);
     is_bad_pointer(last_byte);
@@ -117,16 +119,29 @@ is_bad_pointer(const void *pointer){
 }
 
 void
-is_bad_buffer(const void *buffer, int size){
+is_bad_buffer(const void *buffer, unsigned size){
     //checking pointer is in virtual address space
-    if (size<=0){return;}
+    if (size==0){return;}
     //null check
     if (buffer==NULL){
 	exit(-1);
     }
+
+   //Check if buffer is overflowed
+
+  
+ const uint8_t *end = (const uint8_t*)buffer + size -1;
+if (end < (const uint8_t*) buffer ){
+	exit(-1);
+
+
+
+}
+
+
     //finding page
     const uint8_t *start = pg_round_down(buffer);
-    const uint8_t *end  = pg_round_down( (const uint8_t*) buffer + size - 1);
+    end  = pg_round_down((const void*) end);
 
     size_t pg_number= (end-start)/PGSIZE + 1;
     //loop
@@ -160,8 +175,73 @@ halt(){
 
 bool
 create(const char *file,unsigned initial_size){
-    ;
+	
+	//Pointer validation
+	 is_bad_string(file);
+
+	 off_t size= (off_t) initial_size;
+
+	 if (size ==0){
+		 return false;
+	 }
+
+	 filesys_lock_acquire();
+	 
+	bool success= filesys_create(file,size);
+
+	 filesys_lock_release();
+   	
+	return success; 
+
 }
+
+int
+read(int fd, void* buffer, unsigned size){
+	//argument validation
+	if ( fd<0 ||fd==1 || fd >127){
+	    return -1;
+   	 }
+	//Overflow check
+	off_t size2= (off_t) size;
+	 if (size2 < 0){
+		 return -1;
+	 }
+	 
+	if (size2==0){
+		return 0;
+	}
+
+	is_bad_buffer(buffer,size);
+
+
+//Case1: fd=0
+	
+	if (fd==0){
+	
+//Cast buffer
+	uint8_t *temp= buffer;
+
+	for (unsigned i=0; i<size ; i++){
+		*temp = input_getc();
+		temp++;	
+			}		
+	return (int) size;
+	}
+
+
+	struct file* file= thread_current()->file_table[fd];
+	if (file==NULL){
+	    return -1;
+	}
+	
+	filesys_lock_acquire();
+	int num= (int) file_read(file,buffer,size2);	
+	filesys_lock_release();
+
+	return num;
+}
+
+
 
 int
 filesize(int fd){
