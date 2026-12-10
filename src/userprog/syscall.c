@@ -13,15 +13,18 @@
 
 static void syscall_handler (struct intr_frame *);
 static void syscall_halt (void); 
-int syscall_exec (const char* cmd_line); 
-bool syscall_create (const char* file, unsigned initial_size);   // Not done yet. 
-bool syscall_remove (const char *file); 
-int syscall_open (const char *file); 
+int exec (const char* cmd_line); 
+
+bool create (const char* file, unsigned initial_size);   // Not done yet. 
+
+bool remove (const char *file); 
+int open (const char *file); 
 int filesize (int fd); 
-int syscall_read (int fd, void *buffer, unsigned size);          // Not done yet.  
-int syscall_write (int fd, const void *buffer, unsigned size);   // Not done yet.  
-void syscall_seek (int fd, unsigned position);                   // Not done yet.  
-unsigned syscall_tell (int fd);                                  // Not done yet.  
+
+int read (int fd, void *buffer, unsigned size);          // Not done yet.  
+int write (int fd, const void *buffer, unsigned size);   // Not done yet.  
+void seek (int fd, unsigned position);                   // Not done yet.  
+unsigned tell (int fd);                                  // Not done yet.  
 void close (int fd);
 
 
@@ -50,7 +53,7 @@ syscall_handler (struct intr_frame *f)
             break; 
         case SYS_EXEC:
             is_bad_pointer4 (esp + 1);  // Make sure argument address is good
-            f->eax = syscall_exec ((const char *) esp[1]); 
+            f->eax = exec ((const char *) esp[1]); 
             break;
         case SYS_WAIT: 
             is_bad_pointer4 (esp + 1);  
@@ -59,46 +62,46 @@ syscall_handler (struct intr_frame *f)
         case SYS_CREATE:                // Not done yet.  
             is_bad_pointer4 (esp + 1); 
             is_bad_pointer4 (esp + 2); 
-            f->eax = syscall_create ((const char *) esp[1], (unsigned) esp[2]); 
+            f->eax = create ((const char *) esp[1], (unsigned) esp[2]); 
             break; 
         case SYS_REMOVE: 
             is_bad_pointer4 (esp + 1); 
-            f->eax = syscall_remove ((const char *) esp[1]); 
+            f->eax = remove ((const char *) esp[1]); 
             break; 
         case SYS_OPEN: 
             is_bad_pointer4 (esp + 1); 
-            f->eax = syscall_open ((const char *) esp[1]); 
+            f->eax = open ((const char *) esp[1]); 
             break; 
         case SYS_FILESIZE: 
             is_bad_pointer4 (esp + 1); 
             f->eax = filesize ((int) esp[1]); 
             break; 
-        case SYS_READ:                  // Not done yet. 
+        case SYS_READ:  // Not done yet. 
             is_bad_pointer4 (esp + 1); 
             is_bad_pointer4 (esp + 2); 
             is_bad_pointer4 (esp + 3); 
-            f->eax = syscall_read ((int) esp[1], (void *) esp[2], (unsigned) esp[3]); 
+            f->eax = read ((int) esp[1], (void *) esp[2], (unsigned) esp[3]); 
             break;
-        case SYS_WRITE:                 // Not done yet.  
+        case SYS_WRITE:// Not done yet.  
             is_bad_pointer4 (esp + 1); 
             is_bad_pointer4 (esp + 2); 
             is_bad_pointer4 (esp + 3); 
-            f->eax = syscall_write ((int) esp[1], (void *) esp[2], (unsigned) esp[3]); 
+            f->eax = write ((int) esp[1], (void *) esp[2], (unsigned) esp[3]); 
             break;
-        case SYS_SEEK:                  // Not done yet.  
+        case SYS_SEEK:    // Not done yet.  
             is_bad_pointer4 (esp + 1); 
             is_bad_pointer4 (esp + 2); 
-            syscall_seek ((int) esp[1], (unsigned) esp[2]); 
+            seek ((int) esp[1], (unsigned) esp[2]); 
             break;
-        case SYS_TELL:                  // Not done yet.  
+        case SYS_TELL:    // Not done yet.  
             is_bad_pointer4 (esp + 1); 
-            f->eax = syscall_tell ((int) esp[1]); 
+            f->eax = tell ((int) esp[1]); 
             break;
         case SYS_CLOSE:
             is_bad_pointer4 (esp + 1); 
             close ((int) esp[1]); 
             break;
-        default:                        // Invalid syscall number  
+        default:        // Invalid syscall number  
             exit (-1);                  
     }
 }
@@ -142,7 +145,7 @@ is_bad_buffer(const void *buffer, int size){
 
     size_t pg_number= (end-start)/PGSIZE + 1;
     //loop
-    for (int i = 0 ; i< pg_number; i++){
+    for (size_t i = 0 ; i< pg_number; i++){
 	is_bad_pointer(start+i*PGSIZE);
     }
 
@@ -171,7 +174,7 @@ syscall_halt(){
 }
 
 bool
-syscall_create(const char *file,unsigned initial_size){
+create(const char *file,unsigned initial_size){
     ;
 }
 
@@ -204,7 +207,7 @@ filesize(int fd){
 
 
 
-int syscall_open(const char *file){
+int open(const char *file){
     //Pointer validation
     is_bad_string(file);
     if (file[0]=='\0' || strlen(file)>NAME_MAX){
@@ -269,7 +272,7 @@ void close (int fd){
 }
 
 
-bool syscall_remove(const char *file){
+bool remove(const char *file){
     //Pointer validation
     is_bad_string(file);
     if (file[0]=='\0' || strlen(file)>NAME_MAX){
@@ -285,7 +288,7 @@ bool syscall_remove(const char *file){
 }
 
 int 
-syscall_exec (const char *cmd_line) 
+exec (const char *cmd_line) 
 {
     is_bad_string (cmd_line); 
     return process_execute (cmd_line); 
