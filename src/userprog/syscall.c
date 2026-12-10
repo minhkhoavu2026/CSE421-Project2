@@ -12,23 +12,8 @@
 #include "filesys/filesys.h"
 
 static void syscall_handler (struct intr_frame *);
-static void syscall_halt (void); 
-int exec (const char* cmd_line); 
-
-bool create (const char* file, unsigned initial_size);   // Not done yet. 
-
-bool remove (const char *file); 
-int open (const char *file); 
-int filesize (int fd); 
-
-int read (int fd, void *buffer, unsigned size);          // Not done yet.  
-int write (int fd, const void *buffer, unsigned size);   // Not done yet.  
-void seek (int fd, unsigned position);                   // Not done yet.  
-unsigned tell (int fd);                                  // Not done yet.  
-void close (int fd);
 
 
-#define FILE_TABLE_SIZE 128
 
 void
 syscall_init (void) 
@@ -45,7 +30,7 @@ syscall_handler (struct intr_frame *f)
     switch (*esp) 
     {
         case SYS_HALT: 
-            syscall_halt (); 
+            halt (); 
             break; 
         case SYS_EXIT: 
             is_bad_pointer4 (esp + 1);  // Make sure status address is good
@@ -169,7 +154,7 @@ is_bad_string(const char *str){
 
 //halting
 void
-syscall_halt(){
+halt(){
     shutdown_power_off();
 }
 
@@ -263,8 +248,6 @@ void close (int fd){
     file_close(file);
 
     filesys_lock_release();
-
-
 
     return;
 
