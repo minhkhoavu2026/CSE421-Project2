@@ -165,6 +165,9 @@ process_exit (void)
   for (int i = 2; i< FILE_TABLE_SIZE;i++){
       close(i);
   }
+  filesys_lock_acquire();
+  file_close(cur->curFile);
+  filesys_lock_release();
   //call par up waiting
   lock_acquire(&aliveLock);
   if (cur->wDetail!=NULL){
@@ -337,6 +340,8 @@ load (char *file_name, void (**eip) (void), void **esp)
       printf ("load: %s: open failed\n", token_list[0]);
       goto done; 
     }
+  file_deny_write(file);
+  t->curFile=file;
 
   /* Read and verify executable header. */
   if (file_read (file, &ehdr, sizeof ehdr) != sizeof ehdr
@@ -421,7 +426,10 @@ load (char *file_name, void (**eip) (void), void **esp)
 
 done:
   /* We arrive here whether the load is successful or not. */
-  file_close (file);
+  if (!success){
+      file_close (file);
+      t->curFile=NULL;
+  }
   return success;
 }
 

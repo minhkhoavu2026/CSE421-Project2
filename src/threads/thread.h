@@ -119,6 +119,7 @@ struct thread
   uint32_t *pagedir;                  /* Page directory. */
 #endif
 
+  struct file* curFile;
   struct file* file_table[128];
   struct list childList;
   struct wait_detail *wDetail;
