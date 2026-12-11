@@ -12,6 +12,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <syscall-nr.h>
+#include "lib/kernel/stdio.h"
 static void syscall_handler(struct intr_frame *);
 
 void syscall_init(void) {
@@ -104,7 +105,7 @@ void is_bad_pointer(const void *pointer) {
   // mapping check
   if (pagedir_get_page(thread_current()->pagedir, pointer) == NULL) {
     exit(-1);
-  }
+#include "lib/kernel/stdio.h"}
 }
 
 void is_bad_buffer(const void *buffer, unsigned size) {
@@ -213,6 +214,54 @@ int read(int fd, void *buffer, unsigned size) {
 
   return num;
 }
+
+
+int write(int fd, void* buffer, unsigned size){
+  // argument validation
+  if (fd < 0 || fd == 0|| fd > 127) {
+    return -1;
+  }
+  // Overflow check
+  off_t size2 = (off_t)size;
+  if (size2 < 0) {
+    return -1;
+  }
+
+  if (size2 == 0) {
+    return 0;
+  }
+
+  is_bad_buffer(buffer, size);
+
+
+
+ //case fd =1
+
+ 
+ if (fd==1){
+	putbuf((const char*) buffer, (size_t) size);
+ 	return (int) size;	
+ } 
+
+ 
+  struct file *file = thread_current()->file_table[fd];
+  if (file == NULL) {
+    return -1;
+  }
+//Normal write
+
+
+  filesys_lock_acquire();
+  int num = (int)file_write(file, buffer, size2);
+  filesys_lock_release();
+
+  return num;
+}
+
+ 
+ 
+
+
 
 int filesize(int fd) {
 
