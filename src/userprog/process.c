@@ -143,9 +143,9 @@ process_wait (tid_t child_tid )
       return -1;
   }
   childfound->waited = 1;
-  int status = childfound->status;
 
-  sema_down(&child->pSleep);
+  sema_down(&childfound->pSleep);
+  int status = childfound->status;
 
   lock_acquire(&aliveLock);
   list_remove(&childfound->lelem);
