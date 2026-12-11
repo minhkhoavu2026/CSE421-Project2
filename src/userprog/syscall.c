@@ -385,7 +385,7 @@ void seek(int fd, unsigned position) {
     } 
 
     off_t pos = (off_t) position; 
-    if (pos < 0) {
+    if (pos < 0) {      // seek past EOF is ok.
         return; 
     } 
 
@@ -396,7 +396,7 @@ void seek(int fd, unsigned position) {
 
 unsigned tell(int fd) {
     if (fd < 2 || fd > 127) {
-        return UINT32_MAX; 
+        return UINT32_MAX; // Doesn't specify return value on bad fd. Just return unsigned max. 
     } 
 
     struct file *file = thread_current()->file_table[fd]; 
