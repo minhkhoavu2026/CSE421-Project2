@@ -129,19 +129,30 @@ process_wait (tid_t child_tid )
   struct thread *cur = thread_current ();
   struct list_elem *e;
   struct wait_detail *child = NULL;
+  struct wait_detail *childfound = NULL;
   for (e = list_begin (&cur->childList); e != list_end (&cur->childList);
        e = list_next (e))
     {
       child = list_entry (e, struct wait_detail, lelem);
       if(child->tid == child_tid){
+	  childfound = child;
 	  break;
       }
     }
-  if (child == NULL || child->waited == 1){
+  if (childfound== NULL || childfound->waited == 1){
       return -1;
   }
+  childfound->waited = 1;
+  int status = childfound->status;
+
   sema_down(&child->pSleep);
-  return child->status;
+
+  lock_acquire(&aliveLock);
+  list_remove(&childfound->lelem);
+  free(childfound);
+  lock_release(&aliveLock);
+
+  return status;
 }
 
 /* Free the current process's resources. */
@@ -174,45 +185,45 @@ process_exit (void)
       next = list_remove(e);
       child->pAlive = 0;
       if (child->cAlive == 0){
-	free(child);
+	  free(child);
       }
       e = next;
-   }
+  }
   lock_release(&aliveLock);
 
-    /* Destroy the current process's page directory and switch back
+  /* Destroy the current process's page directory and switch back
      to the kernel-only page directory. */
   pd = cur->pagedir;
   if (pd != NULL)
-  {
-	  /* Correct ordering here is crucial.  We must set
-	     cur->pagedir to NULL before switching page directories,
-	     so that a timer interrupt can't switch back to the
-	     process page directory.  We must activate the base page
-	     directory before destroying the process's page
-	     directory, or our active page directory will be one
-	     that's been freed (and cleared). */
+    {
+      /* Correct ordering here is crucial.  We must set
+	 cur->pagedir to NULL before switching page directories,
+	 so that a timer interrupt can't switch back to the
+	 process page directory.  We must activate the base page
+	 directory before destroying the process's page
+	 directory, or our active page directory will be one
+	 that's been freed (and cleared). */
 
-	  cur->pagedir = NULL;
-	  pagedir_activate (NULL);
-	  pagedir_destroy (pd);
-  }
+      cur->pagedir = NULL;
+      pagedir_activate (NULL);
+      pagedir_destroy (pd);
+    }
 }
 
 /* Sets up the CPU for running user code in the current
    thread.
    This function is called on every context switch. */
-	void
+void
 process_activate (void)
 {
-	struct thread *t = thread_current ();
+  struct thread *t = thread_current ();
 
-	/* Activate thread's page tables. */
-	pagedir_activate (t->pagedir);
+  /* Activate thread's page tables. */
+  pagedir_activate (t->pagedir);
 
-	/* Set thread's kernel stack for use in processing
-	   interrupts. */
-	tss_update ();
+  /* Set thread's kernel stack for use in processing
+     interrupts. */
+  tss_update ();
 }
 
 /* We load ELF binaries.  The following definitions are taken
@@ -232,20 +243,20 @@ typedef uint16_t Elf32_Half;
    This appears at the very beginning of an ELF binary. */
 struct Elf32_Ehdr
 {
-	unsigned char e_ident[16];
-	Elf32_Half    e_type;
-	Elf32_Half    e_machine;
-	Elf32_Word    e_version;
-	Elf32_Addr    e_entry;
-	Elf32_Off     e_phoff;
-	Elf32_Off     e_shoff;
-	Elf32_Word    e_flags;
-	Elf32_Half    e_ehsize;
-	Elf32_Half    e_phentsize;
-	Elf32_Half    e_phnum;
-	Elf32_Half    e_shentsize;
-	Elf32_Half    e_shnum;
-	Elf32_Half    e_shstrndx;
+  unsigned char e_ident[16];
+  Elf32_Half    e_type;
+  Elf32_Half    e_machine;
+  Elf32_Word    e_version;
+  Elf32_Addr    e_entry;
+  Elf32_Off     e_phoff;
+  Elf32_Off     e_shoff;
+  Elf32_Word    e_flags;
+  Elf32_Half    e_ehsize;
+  Elf32_Half    e_phentsize;
+  Elf32_Half    e_phnum;
+  Elf32_Half    e_shentsize;
+  Elf32_Half    e_shnum;
+  Elf32_Half    e_shstrndx;
 };
 
 

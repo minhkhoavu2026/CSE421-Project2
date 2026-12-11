@@ -12,7 +12,8 @@
 #include <stdio.h>
 #include <string.h>
 #include <syscall-nr.h>
-#include "lib/kernel/stdio.h" static void syscall_handler(struct intr_frame *); 
+#include "lib/kernel/stdio.h"
+static void syscall_handler(struct intr_frame *); 
 void syscall_init(void) {
   intr_register_int(0x30, 3, INTR_ON, syscall_handler, "syscall");
 }
@@ -103,7 +104,7 @@ void is_bad_pointer(const void *pointer) {
   // mapping check
   if (pagedir_get_page(thread_current()->pagedir, pointer) == NULL) {
     exit(-1);
-#include "lib/kernel/stdio.h"}
+  }
 }
 
 void is_bad_buffer(const void *buffer, unsigned size) {
@@ -214,7 +215,7 @@ int read(int fd, void *buffer, unsigned size) {
 }
 
 
-int write(int fd, void* buffer, unsigned size){
+int write(int fd,const void* buffer, unsigned size){
   // argument validation
   if (fd < 0 || fd == 0|| fd > 127) {
     return -1;
