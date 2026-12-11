@@ -13,7 +13,7 @@ void exit(int status);
 
 void halt(void);
 int exec(const char *cmd_line);
-bool create(const char *file, unsigned initial_size); // Not done yet.
+bool create(const char *file, unsigned initial_size); 
 
 bool remove(const char *file);
 int open(const char *file);

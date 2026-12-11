@@ -11,6 +11,7 @@
 #include "threads/switch.h"
 #include "threads/synch.h"
 #include "threads/vaddr.h"
+#include "threads/malloc.h"
 #ifdef USERPROG
 #include "userprog/process.h"
 #endif
@@ -36,6 +37,8 @@ static struct thread *initial_thread;
 
 /* Lock used by allocate_tid(). */
 static struct lock tid_lock;
+
+static struct lock aliveLock;
 
 /* Stack frame for kernel_thread(). */
 struct kernel_thread_frame 
@@ -90,6 +93,7 @@ thread_init (void)
   ASSERT (intr_get_level () == INTR_OFF);
 
   lock_init (&tid_lock);
+  lock_init (&aliveLock);
   list_init (&ready_list);
   list_init (&all_list);
 
@@ -179,10 +183,26 @@ thread_create (const char *name, int priority,
   if (t == NULL)
     return TID_ERROR;
 
+  struct wait_detail *a = malloc(sizeof(struct wait_detail));
+  if (a == NULL){
+      palloc_free_page(t);
+      return TID_ERROR;
+  }
+
   /* Initialize thread. */
   init_thread (t, name, priority);
   t->parent = thread_current (); 
   tid = t->tid = allocate_tid ();
+
+  t->wDetail= a;
+  t->wDetail->tid = tid;
+  t->wDetail->status = -1;
+  t->wDetail->waited = 0;
+  t->wDetail->pAlive = 1;
+  t->wDetail->cAlive = 1;
+  sema_init(&(t->wDetail->pSleep),0);
+
+  list_push_back (&(t->parent->childList), &(t->wDetail->lelem));
 
   /* Stack frame for kernel_thread(). */
   kf = alloc_frame (t, sizeof *kf);
@@ -257,7 +277,7 @@ struct thread *
 thread_current (void) 
 {
   struct thread *t = running_thread ();
-  
+
   /* Make sure T is really a thread.
      If either of these assertions fire, then your thread may
      have overflowed its stack.  Each thread has less than 4 kB
@@ -304,7 +324,7 @@ thread_yield (void)
 {
   struct thread *cur = thread_current ();
   enum intr_level old_level;
-  
+
   ASSERT (!intr_context ());
 
   old_level = intr_disable ();
@@ -401,16 +421,16 @@ idle (void *idle_started_ UNUSED)
 
       /* Re-enable interrupts and wait for the next one.
 
-         The `sti' instruction disables interrupts until the
-         completion of the next instruction, so these two
-         instructions are executed atomically.  This atomicity is
-         important; otherwise, an interrupt could be handled
-         between re-enabling interrupts and waiting for the next
-         one to occur, wasting as much as one clock tick worth of
-         time.
+	 The `sti' instruction disables interrupts until the
+	 completion of the next instruction, so these two
+	 instructions are executed atomically.  This atomicity is
+	 important; otherwise, an interrupt could be handled
+	 between re-enabling interrupts and waiting for the next
+	 one to occur, wasting as much as one clock tick worth of
+	 time.
 
-         See [IA32-v2a] "HLT", [IA32-v2b] "STI", and [IA32-v3a]
-         7.11.1 "HLT Instruction". */
+	 See [IA32-v2a] "HLT", [IA32-v2b] "STI", and [IA32-v3a]
+	 7.11.1 "HLT Instruction". */
       asm volatile ("sti; hlt" : : : "memory");
     }
 }
@@ -466,7 +486,8 @@ init_thread (struct thread *t, const char *name, int priority)
   t->magic = THREAD_MAGIC;
 
   memset(t->file_table,0,sizeof(t->file_table));
-  
+  list_init(&(t->childList));
+
   sema_init (&t->load_sema, 0); 
 
   old_level = intr_disable ();
@@ -521,7 +542,7 @@ void
 thread_schedule_tail (struct thread *prev)
 {
   struct thread *cur = running_thread ();
-  
+
   ASSERT (intr_get_level () == INTR_OFF);
 
   /* Mark us as running. */

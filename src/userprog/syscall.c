@@ -320,6 +320,8 @@ int exec(const char *cmd_line) {
 void exit(int status) {
   struct thread *curr = thread_current();
   curr->exit_status = status;
+  //store before gone wait related
+  curr->wDetail->status= status;
   printf("%s: exit(%d)\n", curr->name, status);
   thread_exit();
 }

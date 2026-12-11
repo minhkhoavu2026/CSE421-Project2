@@ -15,7 +15,6 @@ struct block *fs_device;
 static struct lock lock;
 
 
-
 static void do_format (void);
 
 /* Initializes the file system module.
