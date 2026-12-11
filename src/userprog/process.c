@@ -45,14 +45,12 @@ process_execute (const char *file_name)
   strlcpy (fnOther_copy, file_name, 16);
   token = strtok_r (fnOther_copy, " ", &save_ptr);
   
-  // Check for empty command line
+  // check empty command line
   if (token == NULL) 
   {
       palloc_free_page (fn_copy); 
       return TID_ERROR; 
   }
-
-  // Create the new thread that will execute file
   tid = thread_create (token, PRI_DEFAULT, start_process, fn_copy); 
   if (tid == TID_ERROR) 
   {
@@ -60,7 +58,6 @@ process_execute (const char *file_name)
       return TID_ERROR; 
   } 
 
-  // Wait for the child thread to report whether load() worked 
   struct thread *curr = thread_current (); 
   sema_down (&curr->load_sema); 
   if (!curr->is_loaded) 

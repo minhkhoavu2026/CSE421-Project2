@@ -80,7 +80,7 @@ static void syscall_handler(struct intr_frame *f) {
     is_bad_pointer4(esp + 1);
     close((int)esp[1]);
     break;
-  default: // Invalid syscall number
+  default: // invalid syscall number
     exit(-1);
   }
 }
@@ -396,7 +396,7 @@ void seek(int fd, unsigned position) {
 
 unsigned tell(int fd) {
     if (fd < 2 || fd > 127) {
-        return UINT32_MAX; // Doesn't specify return value on bad fd. Just return unsigned max. 
+        return UINT32_MAX;  //just return max manual said nothing
     } 
 
     struct file *file = thread_current()->file_table[fd]; 
