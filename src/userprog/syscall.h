@@ -13,13 +13,12 @@ void exit(int status);
 
 void halt(void);
 int exec(const char *cmd_line);
-bool create(const char *file, unsigned initial_size); // Not done yet.
-
+bool create(const char *file, unsigned initial_size); 
 bool remove(const char *file);
 int open(const char *file);
 int filesize(int fd);
-int read(int fd, void *buffer, unsigned size);        // Not done yet.
-int write(int fd, const void *buffer, unsigned size); // Not done yet.
+int read(int fd, void *buffer, unsigned size);        
+int write(int fd, const void *buffer, unsigned size); 
 void seek(int fd, unsigned position);                 // Not done yet.
 unsigned tell(int fd);                                // Not done yet.
 void close(int fd);
