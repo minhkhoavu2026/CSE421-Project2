@@ -67,12 +67,12 @@ static void syscall_handler(struct intr_frame *f) {
     is_bad_pointer4(esp + 3);
     f->eax = write((int)esp[1], (void *)esp[2], (unsigned)esp[3]);
     break;
-  case SYS_SEEK: // Not done yet.
+  case SYS_SEEK: 
     is_bad_pointer4(esp + 1);
     is_bad_pointer4(esp + 2);
     seek((int)esp[1], (unsigned)esp[2]);
     break;
-  case SYS_TELL: // Not done yet.
+  case SYS_TELL: 
     is_bad_pointer4(esp + 1);
     f->eax = tell((int)esp[1]);
     break;
@@ -372,4 +372,41 @@ void exit(int status) {
   curr->wDetail->status= status;
   printf("%s: exit(%d)\n", curr->name, status);
   thread_exit();
+}
+
+void seek(int fd, unsigned position) {
+    if (fd < 2 || fd > 127) {
+        return; 
+    } 
+
+    struct file *file = thread_current()->file_table[fd]; 
+    if (file == NULL) {
+        return; 
+    } 
+
+    off_t pos = (off_t) position; 
+    if (pos < 0) {      // seek past EOF is ok.
+        return; 
+    } 
+
+    filesys_lock_acquire(); 
+    file_seek(file, pos); 
+    filesys_lock_release(); 
+}
+
+unsigned tell(int fd) {
+    if (fd < 2 || fd > 127) {
+        return UINT32_MAX; // Doesn't specify return value on bad fd. Just return unsigned max. 
+    } 
+
+    struct file *file = thread_current()->file_table[fd]; 
+    if (file == NULL) {
+        return UINT32_MAX;
+    }
+
+    filesys_lock_acquire(); 
+    off_t pos = file_tell(file); 
+    filesys_lock_release(); 
+
+    return (unsigned) pos; 
 }
