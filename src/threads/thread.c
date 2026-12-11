@@ -38,7 +38,7 @@ static struct thread *initial_thread;
 /* Lock used by allocate_tid(). */
 static struct lock tid_lock;
 
-static struct lock aliveLock;
+struct lock aliveLock;
 
 /* Stack frame for kernel_thread(). */
 struct kernel_thread_frame 

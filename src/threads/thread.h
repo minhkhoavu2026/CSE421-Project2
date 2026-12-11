@@ -78,7 +78,7 @@ typedef int tid_t;
    set to THREAD_MAGIC.  Stack overflow will normally change this
    value, triggering the assertion. */
 
-extern struct lock aliveLock
+extern struct lock aliveLock;
 struct wait_detail
 {
   tid_t tid;   

@@ -133,7 +133,7 @@ process_wait (tid_t child_tid )
        e = list_next (e))
     {
       child = list_entry (e, struct wait_detail, lelem);
-      if(child->tid = child_tid){
+      if(child->tid == child_tid){
 	  break;
       }
     }
@@ -179,6 +179,75 @@ process_exit (void)
       e = next;
    }
   lock_release(&aliveLock);
+
+    /* Destroy the current process's page directory and switch back
+     to the kernel-only page directory. */
+  pd = cur->pagedir;
+  if (pd != NULL)
+  {
+	  /* Correct ordering here is crucial.  We must set
+	     cur->pagedir to NULL before switching page directories,
+	     so that a timer interrupt can't switch back to the
+	     process page directory.  We must activate the base page
+	     directory before destroying the process's page
+	     directory, or our active page directory will be one
+	     that's been freed (and cleared). */
+
+	  cur->pagedir = NULL;
+	  pagedir_activate (NULL);
+	  pagedir_destroy (pd);
+  }
+}
+
+/* Sets up the CPU for running user code in the current
+   thread.
+   This function is called on every context switch. */
+	void
+process_activate (void)
+{
+	struct thread *t = thread_current ();
+
+	/* Activate thread's page tables. */
+	pagedir_activate (t->pagedir);
+
+	/* Set thread's kernel stack for use in processing
+	   interrupts. */
+	tss_update ();
+}
+
+/* We load ELF binaries.  The following definitions are taken
+   from the ELF specification, [ELF1], more-or-less verbatim.  */
+
+/* ELF types.  See [ELF1] 1-2. */
+typedef uint32_t Elf32_Word, Elf32_Addr, Elf32_Off;
+typedef uint16_t Elf32_Half;
+
+/* For use with ELF types in printf(). */
+#define PE32Wx PRIx32   /* Print Elf32_Word in hexadecimal. */
+#define PE32Ax PRIx32   /* Print Elf32_Addr in hexadecimal. */
+#define PE32Ox PRIx32   /* Print Elf32_Off in hexadecimal. */
+#define PE32Hx PRIx16   /* Print Elf32_Half in hexadecimal. */
+
+/* Executable header.  See [ELF1] 1-4 to 1-8.
+   This appears at the very beginning of an ELF binary. */
+struct Elf32_Ehdr
+{
+	unsigned char e_ident[16];
+	Elf32_Half    e_type;
+	Elf32_Half    e_machine;
+	Elf32_Word    e_version;
+	Elf32_Addr    e_entry;
+	Elf32_Off     e_phoff;
+	Elf32_Off     e_shoff;
+	Elf32_Word    e_flags;
+	Elf32_Half    e_ehsize;
+	Elf32_Half    e_phentsize;
+	Elf32_Half    e_phnum;
+	Elf32_Half    e_shentsize;
+	Elf32_Half    e_shnum;
+	Elf32_Half    e_shstrndx;
+};
+
 
 /* Program header.  See [ELF1] 2-2 to 2-4.
    There are e_phnum of these, starting at file offset e_phoff
